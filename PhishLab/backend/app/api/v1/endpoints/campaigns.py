@@ -3,7 +3,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models import Campaign, Admin, TargetUser, CampaignTracking, Template
+from app.models import Campaign, Admin, TargetUser, CampaignTracking, Template, Department
 from app.schemas.campaign import CampaignCreate, CampaignResponse, DashboardStats
 from app.api.v1.endpoints.auth import get_current_admin
 
@@ -52,10 +52,17 @@ def create_campaign(
     if not template:
         raise HTTPException(status_code=404, detail="Wybrany szablon nie istnieje")
 
+    target_department_id = None
+    if campaign_in.target_department.lower() != "wszyscy":
+        dept = db.query(Department).filter(Department.name.ilike(campaign_in.target_department)).first()
+        if not dept:
+            raise HTTPException(status_code=404, detail=f"Dział '{campaign_in.target_department}' nie istnieje")
+        target_department_id = dept.id
+
     campaign = Campaign(
         name=campaign_in.name,
         template_id=campaign_in.template_id,
-        target_department=campaign_in.target_department,
+        target_department_id=target_department_id,
         scheduled_at=campaign_in.scheduled_at,
         admin_id=current_admin.id,  # <<< PRZYPISUJEMY ID ZALOGOWANEGO ADMINA
         status="DRAFT"
@@ -92,12 +99,12 @@ def launch_campaign(
     if campaign.status == "ACTIVE":
         raise HTTPException(status_code=400, detail="Kampania jest już aktywna")
 
-    # 1. Pobieramy użytkowników z grupy docelowej (lub wszystkich, jeśli dział = 'wszyscy')
-    if campaign.target_department.lower() == "wszyscy":
+    # 1. Pobieramy użytkowników z grupy docelowej (lub wszystkich, jeśli target_department_id is None)
+    if campaign.target_department_id is None:
         targets = db.query(TargetUser).all()
     else:
         targets = db.query(TargetUser).filter(
-            TargetUser.department.ilike(campaign.target_department)
+            TargetUser.department_id == campaign.target_department_id
         ).all()
 
     # 2. Generujemy wpisy trackingowe dla każdego pracownika

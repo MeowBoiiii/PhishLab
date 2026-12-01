@@ -5,6 +5,14 @@ import DashboardMockup from './views/DashboardMockup';
 import CampaignCreator from './views/CampaignCreator';
 import ErrorPage from './views/ErrorPage';
 
+function ProtectedRoute({ children }) {
+  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  if (!token) {
+    return <ErrorPage code={401} />;
+  }
+  return children;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -19,18 +27,29 @@ export default function App() {
           <Routes>
             <Route path="/" element={<div className="p-8">Witaj w PhishLab - wybierz widok z menu.</div>} />
             <Route path="/login" element={<Login />} />
-            <Route path="/dashboard" element={<DashboardMockup />} />
-            <Route path="/kreator" element={<CampaignCreator />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardMockup />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/kreator"
+              element={
+                <ProtectedRoute>
+                  <CampaignCreator />
+                </ProtectedRoute>
+              }
+            />
 
-            {/* Dynamiczna obsługa dowolnego kodu błędu, np. /error/401, /error/500, /error/418 */}
             <Route path="/error/:code" element={<ErrorPage />} />
-
-            {/* Krótkie ścieżki dla najczęstszych błędów */}
             <Route path="/401" element={<ErrorPage code={401} />} />
             <Route path="/403" element={<ErrorPage code={403} />} />
             <Route path="/500" element={<ErrorPage code={500} />} />
+            <Route path="/503" element={<ErrorPage code={503} />} />
 
-            {/* Catch-all dla 404 - zawsze na samym dole */}
             <Route path="*" element={<ErrorPage code={404} />} />
           </Routes>
         </div>

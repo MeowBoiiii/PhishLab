@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import Login from './views/Login';
 import DashboardMockup from './views/DashboardMockup';
 import CampaignCreator from './views/CampaignCreator';
+import ErrorPage from './views/ErrorPage';
 
 export default function App() {
   return (
@@ -13,7 +14,6 @@ export default function App() {
           <Link to="/login" className="hover:underline">Logowanie</Link>
           <Link to="/dashboard" className="hover:underline">Dashboard</Link>
           <Link to="/kreator" className="hover:underline">Kreator kampanii</Link>
-          <Link to="/dashboard" className="hover:underline">Dashboard (Makieta)</Link>
         </nav>
         <div className="flex-grow">
           <Routes>
@@ -21,6 +21,17 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/dashboard" element={<DashboardMockup />} />
             <Route path="/kreator" element={<CampaignCreator />} />
+
+            {/* Dynamiczna obsługa dowolnego kodu błędu, np. /error/401, /error/500, /error/418 */}
+            <Route path="/error/:code" element={<ErrorPage />} />
+
+            {/* Krótkie ścieżki dla najczęstszych błędów */}
+            <Route path="/401" element={<ErrorPage code={401} />} />
+            <Route path="/403" element={<ErrorPage code={403} />} />
+            <Route path="/500" element={<ErrorPage code={500} />} />
+
+            {/* Catch-all dla 404 - zawsze na samym dole */}
+            <Route path="*" element={<ErrorPage code={404} />} />
           </Routes>
         </div>
       </div>
